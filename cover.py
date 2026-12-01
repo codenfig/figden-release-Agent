@@ -5,8 +5,6 @@ import io
 import os
 from pathlib import Path
 
-from PIL import Image, ImageCms, ImageOps
-
 SIZE = (3000, 3000)
 MAX_BYTES = 10_000_000
 MODEL = "gpt-image-1.5"
@@ -24,6 +22,8 @@ def cover_prompt(title, mood):
 
 
 def ditto_jpeg(source):
+    from PIL import Image, ImageCms, ImageOps
+
     with Image.open(io.BytesIO(source)) as original:
         image = ImageOps.exif_transpose(original)
         if image.width != image.height:
@@ -47,12 +47,13 @@ def ditto_jpeg(source):
     raise ValueError("Could not encode cover below Ditto's 10 MB limit")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def add_arguments(parser):
     parser.add_argument("title", help="Exact Ditto release title")
     parser.add_argument("--mood", default="cinematic lighting and visual imagery inspired by the title")
     parser.add_argument("--output", type=Path, default=Path(".figden/cover.jpg"))
-    args = parser.parse_args()
+
+
+def generate(args, parser):
     title = args.title.strip()
     if not title:
         parser.error("Enter the release title")
@@ -90,4 +91,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_arguments(parser)
+    generate(parser.parse_args(), parser)
