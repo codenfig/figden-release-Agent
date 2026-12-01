@@ -60,3 +60,27 @@ async function loadQueue() {
 
 refresh.addEventListener("click", loadQueue);
 loadQueue();
+
+const connect = document.querySelector("#connect");
+const connectionStatus = document.querySelector("#connection-status");
+
+connect.addEventListener("click", async () => {
+  connect.disabled = true;
+  try {
+    const response = await fetch("/api/connect", {
+      method: "POST",
+      headers: { "X-Figden-Action": "connect" },
+    });
+    if (response.status === 409) {
+      connectionStatus.textContent = "The connection browser is already open.";
+      return;
+    }
+    if (!response.ok) throw new Error("Could not start browser");
+    connectionStatus.textContent =
+      "Starting your sign-in browser. Sign in on both sites, then close the Figden browser. If it does not open, run python agent.py connect in Terminal.";
+  } catch {
+    connectionStatus.textContent = "Couldn’t start the connection browser. Run python agent.py connect in Terminal for details.";
+  } finally {
+    connect.disabled = false;
+  }
+});
