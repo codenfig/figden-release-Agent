@@ -265,16 +265,18 @@ $("import-form").addEventListener("submit", async event => {
     });
     if (response.status === 409) throw new Error("Close the other Figden browser window and try again.");
     if (!response.ok) throw new Error("Couldn’t start the import.");
-    $("import-status").textContent = "In the Figden browser, find the red-heart song and click Download. Choose WAV or MP3.";
+    $("import-status").textContent = "Searching Liked Songs and downloading matching versions…";
     for (;;) {
       await new Promise(resolve => setTimeout(resolve, 1500));
       const update = await fetch("/api/import-status");
       if (!update.ok) throw new Error("Couldn’t check the import. Refresh the queue after downloading.");
-      const { state } = await update.json();
+      const { state, imported = 0, duplicates = 0 } = await update.json();
       if (state === "waiting") continue;
-      if (state !== "done") throw new Error("Import didn’t finish. See .figden/import-liked.log or try again.");
       await loadQueue();
-      $("import-status").textContent = "Import complete. Look for Imported · Needs review in the queue.";
+      const result = `${imported} imported · ${duplicates} already imported`;
+      $("import-status").textContent = state !== "done"
+        ? `${result}. Some steps failed. Check .figden/import-liked.log.`
+        : imported || duplicates ? result : "No matching title found in the Liked Songs pages checked.";
       break;
     }
   } catch (error) {
