@@ -69,7 +69,7 @@ Keep manifests, evidence and the persistent browser profile private. Review that
 Configure an OpenAI API key as `OPENAI_API_KEY` in your local environment. Keep the key outside Git. Image generation uses separately billed API access and sends the song title and creative direction to OpenAI.
 
 ```sh
-python cover.py "Leave No One Behind" --mood "Warm animated adventure, friends walking together at dawn" --output .figden/leave-no-one-behind.jpg
+python agent.py cover "Leave No One Behind" --mood "Warm animated adventure, friends walking together at dawn" --output .figden/leave-no-one-behind.jpg
 ```
 
 The generator asks for original artwork with the exact title and Figden, free of visible watermarks and platform branding. Inspect both text and imagery before using the file. If a visible mark or text error appears, generate another version with a new output name. The command keeps the original API image next to the JPEG. Use the 3000 × 3000 RGB JPEG as the track manifest's `cover` file. For the existing “Leave No One Behind” release, this example generates artwork locally and does not change the existing release.
