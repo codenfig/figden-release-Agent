@@ -2,7 +2,7 @@
 
 A local release queue for Figden’s Kiswahili singles. It validates assets and rights records, screens for duplicates, opens the Ditto Release Builder in a dedicated browser profile, and tracks the resulting Ditto reference. See [the release prompt](RELEASE_PROMPT.md) for the intended minimal-input workflow.
 
-The current implementation uses a manual import from AIMusic.so and a manual Ditto Release Builder submission. It does not call undocumented private APIs. Account verification, uploads, metadata entry, final submission and receipt verification happen in the browser.
+AIMusic.so import is manual. The Ditto Release Builder supports manual operation or a locally configured browser workflow for draft entry, asset uploads, a reviewed submission click and receipt verification. The workflow uses visible dashboard controls.
 
 ## Setup
 
@@ -81,3 +81,31 @@ python agent.py cover "Your Song Title" --input "/path/to/square-artwork.png" --
 ```
 
 Conversion preserves the image composition. Check that the source already has the correct title and artist before using the JPEG.
+
+## Automate the Ditto Release Builder
+
+Start with one unreleased single. Create `.figden/ditto-profile.json` using the actual accessible control names in your signed-in Ditto account. The following illustrates the schema. Its labels are examples. Add the steps for your release's date, credits, stores, AI disclosure and other required fields, or finish those fields in the browser review.
+
+```json
+{
+  "draft_steps": [
+    {"op": "assert", "target": {"role": "heading", "name": "Release details"}},
+    {"op": "fill", "target": {"name": "Release title"}, "field": "title"},
+    {"op": "upload", "target": {"name": "Cover artwork"}, "field": "cover"},
+    {"op": "click", "target": {"role": "button", "name": "Save draft"}}
+  ],
+  "submit": {"role": "button", "name": "Submit release"},
+  "receipt": {
+    "status": {"name": "Release status"},
+    "reference": {"name": "Release reference"},
+    "reference_pattern": "Release ID: (?P<ref>[A-Za-z0-9-]+)",
+    "statuses": {"Submitted": "submitted", "Sent to stores": "sent_to_stores"}
+  }
+}
+```
+
+Run `python agent.py release YOUR_SOURCE_ID --profile .figden/ditto-profile.json`. Sign in if needed and navigate to the profile's starting screen before pressing Enter. Keep working in the same tab. Each step requires one exact label or role/name match. `fill`, `choose` (native selects), and `check` accept a manifest `field` or a literal `value`. Nested fields use dots, for example `credits.0.name`. `upload` accepts the `audio` or `cover` field. `click` is for non-final draft controls, and `assert` checks for a visible control before continuing.
+
+Review the completed draft before submission. Keep agreements, rights declarations, payments and irreversible actions out of the profile. Include the optional `submit` locator only if that button submits a reviewed release without accepting an agreement or triggering a charge. At the terminal prompt, type `SUBMIT` for that one click, or submit manually and type `VERIFY` when viewing the resulting release details. Verification requires the exact release title as a heading, a recognized status and a matching release reference.
+
+If any step fails or is interrupted, check the existing draft in Ditto. The same command resumes in reconciliation mode without replaying clicks or creating a second draft. After confirming the store page itself, record `live` with the receipt command. Account-specific labels and submission have to be validated on your own dashboard before relying on the profile.
