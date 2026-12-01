@@ -138,3 +138,6 @@ h2 { font-size: 1.9rem; letter-spacing: -.018em; line-height: 1.17; }
   #new, .footer button { font-size: 1rem; padding-inline: .65rem; }
   .footer { margin-top: 1rem; }
 }
+
+#import-form { margin-bottom: 1rem; }
+#import-status { margin: .65rem 0 0; }
