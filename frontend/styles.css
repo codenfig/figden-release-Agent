@@ -32,3 +32,6 @@ dd { margin: 0 0 .85rem; overflow-wrap: anywhere; }
   body, .workspace { grid-template-columns: 1fr; }
   .brand { padding: 1rem; border-right: 0; border-bottom: 1px solid var(--border); }
 }
+
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+#connection-status:empty { display: none; }
