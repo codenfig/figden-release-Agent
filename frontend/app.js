@@ -1,86 +1,208 @@
-const queue = document.querySelector("#queue");
-const status = document.querySelector("#status");
-const refresh = document.querySelector("#refresh");
-let selected = null;
-
+const $ = id => document.getElementById(id);
+const fields = ["title", "date", "source", "language", "rights", "mood"];
+const storeKey = "figden-drafts-v1";
 const labels = {
-  ready: "Ready for review",
-  sending: "Check Ditto draft or receipt",
-  submitted: "Submitted",
-  sent_to_stores: "Sent to stores",
-  live: "Live",
-  rejected: "Rejected",
+  draft: "Draft", ready: "Ready for review", sending: "Check Ditto",
+  submitted: "Submitted", sent_to_stores: "Sent to stores", live: "Live", rejected: "Rejected",
 };
+const writeHeaders = { "X-Figden-Action": "dashboard" };
+let drafts = JSON.parse(localStorage.getItem(storeKey) || "[]");
+let releases = [];
+let selected = null;
+let view = "releases";
+let step = "details";
+let audioUrl;
 
-function showRelease(release, button) {
-  selected = release.source_id;
-  for (const row of queue.children) row.setAttribute("aria-pressed", String(row === button));
-  document.querySelector("#selection").textContent = release.title;
-  document.querySelector("#release-state").textContent = labels[release.state] ?? release.state;
-  document.querySelector("#release-date").textContent = release.release_date || "Not set";
-  document.querySelector("#release-ref").textContent = release.ref || "Pending";
-  document.querySelector("#details").hidden = false;
+function save() {
+  localStorage.setItem(storeKey, JSON.stringify(drafts));
+}
+
+function render() {
+  $("settings").hidden = view !== "settings";
+  $("workspace").hidden = view === "settings";
+  $("workspace").classList.toggle("cover-only", view === "cover");
+  $("release-panel").hidden = view === "cover";
+  $("page-title").textContent = view === "settings" ? "Settings" : view === "cover" ? "Cover art" : "Releases";
+  document.querySelectorAll("[data-view]").forEach(button => {
+    button.setAttribute("aria-current", button.dataset.view === view ? "page" : "false");
+  });
+
+  $("queue").replaceChildren();
+  for (const release of [...drafts, ...releases]) {
+    const button = document.createElement("button");
+    const state = document.createElement("span");
+    button.type = "button";
+    button.className = "release";
+    button.setAttribute("aria-pressed", String(release === selected));
+    state.className = "state";
+    state.textContent = [labels[release.state] || release.state, release.release_date].filter(Boolean).join(" · ");
+    button.append(release.title || "New single", state);
+    button.addEventListener("click", () => select(release));
+    $("queue").append(button);
+  }
+  $("editor").hidden = !selected;
+  $("empty").hidden = Boolean(selected);
+  const draft = selected?.state === "draft";
+  $("art-controls").hidden = !draft;
+  if (!selected) return;
+
+  for (const button of document.querySelectorAll("[data-step]")) {
+    const name = button.dataset.step;
+    button.disabled = !draft && ["details", "files"].includes(name);
+    button.setAttribute("aria-current", name === step ? "step" : "false");
+    $(name).hidden = name !== step;
+  }
+  $("next").hidden = step === "ditto";
+  $("next").textContent = step === "review" ? "Continue to Ditto" : "Review release";
+  $("review-title").textContent = selected.title || "New single";
+  $("receipt").textContent = draft
+    ? "This local draft needs to be imported and validated with the release CLI before submission."
+    : [labels[selected.state], selected.ref].filter(Boolean).join(" · ");
+  const checks = draft ? [
+    ["Audio", audioUrl ? "Preview selected" : "To select"],
+    ["Kiswahili lyrics", selected.language?.trim() ? "Notes added" : "To review"],
+    ["Distribution rights", selected.rights?.trim() ? "Notes added" : "To review"],
+    ["Duplicate check", "Run queue validation"],
+  ] : [
+    ["Local validation", "Passed at queue entry"],
+    ["Release date", selected.release_date || "Pending"],
+    ["Ditto status", labels[selected.state] || selected.state],
+  ];
+  $("checklist").replaceChildren(...checks.map(([name, value]) => {
+    const row = document.createElement("li");
+    const badge = document.createElement("span");
+    badge.className = "state";
+    badge.textContent = value;
+    row.append(name, badge);
+    return row;
+  }));
+
+  const cover = draft && selected.cover;
+  $("art").hidden = !cover;
+  $("art-placeholder").hidden = Boolean(cover);
+  $("download").hidden = !cover;
+  if (cover) {
+    $("art").src = cover;
+    $("download").href = cover;
+  }
+}
+
+function select(release) {
+  if (audioUrl) URL.revokeObjectURL(audioUrl);
+  audioUrl = undefined;
+  $("audio").value = "";
+  $("player").removeAttribute("src");
+  $("player").hidden = true;
+  $("art-status").textContent = "";
+  selected = release;
+  step = release.state === "draft" ? "details" : "review";
+  for (const field of fields) $(field).value = release[field] || "";
+  render();
 }
 
 async function loadQueue() {
-  refresh.disabled = true;
-  status.textContent = "Loading releases…";
+  $("refresh").disabled = true;
   try {
     const response = await fetch("/api/releases");
-    if (!response.ok) throw new Error("Queue request failed");
-    const releases = await response.json();
-    queue.replaceChildren();
-    status.textContent = releases.length ? "" : "No releases in the local queue. Run the agent’s scan command to add one.";
-    document.querySelector("#selection").textContent = "Select a release from the queue.";
-    document.querySelector("#details").hidden = true;
-    for (const release of releases) {
-      const button = document.createElement("button");
-      button.className = "release";
-      button.type = "button";
-      button.setAttribute("aria-pressed", "false");
-      const title = document.createElement("span");
-      title.textContent = release.title;
-      const state = document.createElement("span");
-      state.className = "state";
-      state.textContent = labels[release.state] ?? release.state;
-      button.append(title, state);
-      button.addEventListener("click", () => showRelease(release, button));
-      queue.append(button);
-      if (selected === release.source_id) showRelease(release, button);
+    if (!response.ok) throw new Error();
+    const previous = selected;
+    releases = await response.json();
+    if (previous?.state !== "draft") {
+      const match = releases.find(release => release.source_id === previous?.source_id);
+      if (match) selected = match;
+      else if (drafts.length || releases.length) select(drafts[0] || releases[0]);
+      else selected = null;
     }
-    if (releases.length && !releases.some(release => release.source_id === selected)) {
-      showRelease(releases[0], queue.firstElementChild);
-    }
+    $("status").textContent = "";
+    render();
   } catch {
-    status.textContent = "Couldn’t load the release queue. Check the dashboard server and try again.";
+    $("status").textContent = "Couldn’t load the release queue. Try refreshing.";
   } finally {
-    refresh.disabled = false;
+    $("refresh").disabled = false;
   }
 }
 
-refresh.addEventListener("click", loadQueue);
-loadQueue();
-
-const connect = document.querySelector("#connect");
-const connectionStatus = document.querySelector("#connection-status");
-
-connect.addEventListener("click", async () => {
-  connect.disabled = true;
+async function artwork(file) {
+  const draft = selected;
+  if (draft?.state !== "draft") return;
+  if (!file && !draft.title?.trim()) {
+    $("art-status").textContent = "Enter the song title before creating a cover.";
+    return;
+  }
+  $("generate").disabled = $("pick").disabled = true;
+  $("art-status").textContent = file ? "Preparing JPEG…" : "Generating cover…";
   try {
-    const response = await fetch("/api/connect", {
+    const contentType = file ? "application/octet-stream" : "application/json";
+    const result = await fetch(`/api/cover?id=${draft.id}`, {
       method: "POST",
-      headers: { "X-Figden-Action": "connect" },
+      headers: { ...writeHeaders, "Content-Type": contentType },
+      body: file || JSON.stringify({ title: draft.title, mood: draft.mood || "Artwork inspired by the song title" }),
     });
-    if (response.status === 409) {
-      connectionStatus.textContent = "The connection browser is already open.";
-      return;
-    }
-    if (!response.ok) throw new Error("Could not start browser");
-    connectionStatus.textContent =
-      "Starting your sign-in browser. Sign in on both sites, then close the Figden browser. If it does not open, run python agent.py connect in Terminal.";
-  } catch {
-    connectionStatus.textContent = "Couldn’t start the connection browser. Run python agent.py connect in Terminal for details.";
+    if (!result.ok) throw new Error(await result.text().then(text => result.status === 422 ? text : "Couldn’t prepare the cover."));
+    draft.cover = `/api/cover/${draft.id}?v=${Date.now()}`;
+    save();
+    if (selected === draft) $("art-status").textContent = "3000 × 3000 JPEG ready. Check the artwork before submitting.";
+    render();
+  } catch (error) {
+    $("art-status").textContent = error.message;
   } finally {
-    connect.disabled = false;
+    $("generate").disabled = $("pick").disabled = false;
+  }
+}
+
+$("new").addEventListener("click", () => {
+  const draft = { id: crypto.randomUUID(), state: "draft" };
+  drafts.unshift(draft);
+  save();
+  view = "releases";
+  select(draft);
+  $("title").focus();
+});
+for (const field of fields) $(field).addEventListener("input", event => {
+  if (selected?.state !== "draft") return;
+  selected[field] = event.target.value;
+  save();
+  if (field === "title") render();
+});
+for (const button of document.querySelectorAll("[data-step]")) button.addEventListener("click", () => {
+  step = button.dataset.step;
+  render();
+});
+for (const button of document.querySelectorAll("[data-view]")) button.addEventListener("click", () => {
+  view = button.dataset.view;
+  render();
+});
+$("next").addEventListener("click", () => {
+  step = step === "review" ? "ditto" : "review";
+  render();
+});
+$("audio").addEventListener("change", event => {
+  if (audioUrl) URL.revokeObjectURL(audioUrl);
+  const file = event.target.files[0];
+  audioUrl = file ? URL.createObjectURL(file) : undefined;
+  if (audioUrl) $("player").src = audioUrl;
+  else $("player").removeAttribute("src");
+  $("player").hidden = !audioUrl;
+});
+$("pick").addEventListener("click", () => $("art-file").click());
+$("art-file").addEventListener("change", event => {
+  if (event.target.files[0]) artwork(event.target.files[0]);
+  event.target.value = "";
+});
+$("generate").addEventListener("click", () => artwork());
+$("connect").addEventListener("click", async () => {
+  $("connect").disabled = true;
+  try {
+    const response = await fetch("/api/connect", { method: "POST", headers: writeHeaders });
+    if (response.status === 409) $("connection-status").textContent = "The connection browser is already open.";
+    else if (response.ok) $("connection-status").textContent = "Sign in in the Figden browser, then close it.";
+    else throw new Error();
+  } catch {
+    $("connection-status").textContent = "Couldn’t start the browser. Run python agent.py connect in Terminal.";
+  } finally {
+    $("connect").disabled = false;
   }
 });
+$("refresh").addEventListener("click", loadQueue);
+render();
+loadQueue();
