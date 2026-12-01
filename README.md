@@ -63,3 +63,13 @@ Keep manifests, evidence and the persistent browser profile private. Review that
 - [Ditto artwork specifications](https://support.dittomusic.com/en/articles/4283816-what-format-does-my-artwork-need-to-be-in)
 - [Ditto AI disclosure](https://support.dittomusic.com/en/articles/17452089-how-to-declare-ai-use-on-a-release)
 - [Ditto AI music distribution requirements](https://support.dittomusic.com/en/articles/13973284-can-i-release-ai-generated-music-with-ditto-music)
+
+## Generate artwork for a single
+
+Configure an OpenAI API key as `OPENAI_API_KEY` in your local environment. Keep the key outside Git. Image generation uses separately billed API access and sends the song title and creative direction to OpenAI.
+
+```sh
+python cover.py "Leave No One Behind" --mood "Warm animated adventure, friends walking together at dawn" --output .figden/leave-no-one-behind.jpg
+```
+
+The generator asks for original artwork with the exact title and Figden, free of visible watermarks and platform branding. Inspect both text and imagery before using the file. If a visible mark or text error appears, generate another version with a new output name. The command keeps the original API image next to the JPEG. Use the 3000 × 3000 RGB JPEG as the track manifest's `cover` file. For the existing “Leave No One Behind” release, this example generates artwork locally and does not change the existing release.
