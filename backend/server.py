@@ -32,7 +32,16 @@ def queue():
                       json_extract(payload, '$.release_date') AS release_date
                FROM queue ORDER BY rowid DESC"""
         )
-        return [dict(row) for row in rows]
+        releases = [dict(row) for row in rows]
+        queued = {release["source_id"] for release in releases}
+        for manifest in sorted((HOME / "imports").glob("*/track.json"), key=lambda path: path.stat().st_mtime, reverse=True):
+            try:
+                track = json.loads(manifest.read_text(encoding="utf-8"))
+                if track["source_id"] not in queued:
+                    releases.append({key: track[key] for key in ("source_id", "title", "state")})
+            except (OSError, ValueError, KeyError):
+                continue
+        return releases
     finally:
         connection.close()
 
