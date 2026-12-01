@@ -199,8 +199,15 @@ def receipt(conn, source_id, status, ref):
     write({"source_id": source_id, "state": status, "ref": ref})
 
 
-def browser(action, conn=None, source_id=None):
-    from playwright.sync_api import sync_playwright
+def browser(action, conn=None, source_id=None, profile_path=None):
+    from playwright.sync_api import Error as BrowserError, sync_playwright
+
+    from ditto import run_workflow, validate_profile
+
+    profile = read(profile_path) if profile_path else None
+    if profile is not None:
+        validate_profile(profile)
+    resume = False
 
     if action == "release":
         row = track(conn, source_id)
@@ -223,6 +230,7 @@ def browser(action, conn=None, source_id=None):
         elif row["state"] != "sending":
             fail(f"Release already has a receipt: {row['state']}")
         else:
+            resume = True
             print("Submission may have started. Check Ditto for the existing draft or receipt before taking any action.")
         write({key: payload[key] for key in (
             "artist", "title", "release_date", "language", "audio", "cover", "genre",
@@ -235,10 +243,19 @@ def browser(action, conn=None, source_id=None):
         try:
             page = context.pages[0] if context.pages else context.new_page()
             page.goto(SOURCE if action == "library" else MUSIC, wait_until="domcontentloaded")
+            if profile is not None:
+                if not resume:
+                    input("Sign in and open the configured Ditto starting screen, then press Enter. ")
+                result = run_workflow(page, profile, payload, resume=resume)
+                if result:
+                    receipt(conn, source_id, *result)
+                return
             if action == "release":
                 print("Use Release Builder to upload the displayed files and enter release details. "
                       "Review AI disclosure, credits, store eligibility, terms and charges before submitting.")
             input("Press Enter to close the browser when finished. ")
+        except BrowserError as error:
+            fail(f"Browser step failed. Check the current Ditto draft before retrying. {error}")
         finally:
             context.close()
 
@@ -252,7 +269,9 @@ def main():
         commands.add_parser(name).add_argument("json_file")
     for name in ("library", "list"):
         commands.add_parser(name)
-    commands.add_parser("release").add_argument("source_id")
+    release = commands.add_parser("release")
+    release.add_argument("source_id")
+    release.add_argument("--profile", type=Path, help="Local Ditto browser workflow JSON")
     outcome = commands.add_parser("receipt")
     outcome.add_argument("source_id")
     outcome.add_argument("status", choices=RECEIPT_STATES)
@@ -274,7 +293,7 @@ def main():
                 "SELECT source_id, json_extract(payload, '$.title') AS title, state, ref FROM queue"
             )])
         elif args.command == "release":
-            browser("release", conn, args.source_id)
+            browser("release", conn, args.source_id, args.profile)
         else:
             receipt(conn, args.source_id, args.status, args.ditto_ref)
 
