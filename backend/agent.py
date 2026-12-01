@@ -16,6 +16,7 @@ from . import cover
 HOME = Path(".figden").resolve()
 MUSIC = "https://dashboard.dittomusic.com/music"
 SOURCE = "https://aimusic.so/library"
+SOURCE_APP = "https://aimusic.so/app"
 RECEIPT_STATES = ("submitted", "sent_to_stores", "live", "rejected")
 ACTIVE = ("sending", "submitted", "sent_to_stores", "live", "rejected")
 
@@ -199,7 +200,7 @@ def receipt(conn, source_id, status, ref):
     write({"source_id": source_id, "state": status, "ref": ref})
 
 
-def browser(action, conn=None, source_id=None, profile_path=None):
+def browser(action, conn=None, source_id=None, profile_path=None, wait_for_close=False):
     from playwright.sync_api import Error as BrowserError, sync_playwright
 
     from .ditto import run_workflow, validate_profile
@@ -239,9 +240,21 @@ def browser(action, conn=None, source_id=None, profile_path=None):
 
     HOME.mkdir(mode=0o700, exist_ok=True)
     with sync_playwright() as pw:
-        context = pw.chromium.launch_persistent_context(str(HOME / "browser"), headless=False)
+        try:
+            context = pw.chromium.launch_persistent_context(str(HOME / "browser"), headless=False)
+        except BrowserError:
+            fail("Could not open the saved browser. Close any Figden browser window and check that Playwright Chromium is installed.")
         try:
             page = context.pages[0] if context.pages else context.new_page()
+            if action == "connect":
+                page.goto(SOURCE_APP, wait_until="domcontentloaded")
+                context.new_page().goto(MUSIC, wait_until="domcontentloaded")
+                print("Sign in to AIMusic.so and Ditto in the opened tabs. Complete any verification there.", flush=True)
+                if wait_for_close:
+                    context.wait_for_event("close", timeout=0)
+                else:
+                    input("Press Enter after you can see your accounts in both tabs. ")
+                return
             page.goto(SOURCE if action == "library" else MUSIC, wait_until="domcontentloaded")
             if profile is not None:
                 if not resume:
@@ -267,6 +280,8 @@ def main():
     cover.add_arguments(artwork)
     for name in ("catalog", "scan"):
         commands.add_parser(name).add_argument("json_file")
+    connect = commands.add_parser("connect", help="Sign in to AIMusic.so and Ditto in the saved browser")
+    connect.add_argument("--wait-for-close", action="store_true", help="Keep the connection browser open until closed")
     for name in ("library", "list"):
         commands.add_parser(name)
     release = commands.add_parser("release")
@@ -279,6 +294,9 @@ def main():
     args = parser.parse_args()
     if args.command == "cover":
         cover.generate(args, artwork)
+        return
+    if args.command == "connect":
+        browser("connect", wait_for_close=args.wait_for_close)
         return
     if args.command == "library":
         browser("library")
