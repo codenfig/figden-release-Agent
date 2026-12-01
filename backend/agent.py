@@ -258,7 +258,7 @@ def browser(action, conn=None, source_id=None, profile_path=None, wait_for_close
                 return
             page.goto(SOURCE if action in {"library", "import-liked"} else MUSIC, wait_until="domcontentloaded")
             if action == "import-liked":
-                import_song(page, title, wait_in_browser=wait_for_close)
+                import_song(page, title)
                 return
             if profile is not None:
                 if not resume:
@@ -287,9 +287,8 @@ def main():
         commands.add_parser(name).add_argument("json_file")
     connect = commands.add_parser("connect", help="Sign in to AIMusic.so and Ditto in the saved browser")
     connect.add_argument("--wait-for-close", action="store_true", help="Keep the connection browser open until closed")
-    liked = commands.add_parser("import-liked", help="Download a selected AIMusic.so Liked Song")
+    liked = commands.add_parser("import-liked", help="Download matching AIMusic.so Liked Songs")
     liked.add_argument("title")
-    liked.add_argument("--wait-in-browser", action="store_true", help="Wait for the download without a Terminal prompt")
     for name in ("library", "list"):
         commands.add_parser(name)
     release = commands.add_parser("release")
@@ -307,7 +306,7 @@ def main():
         browser("connect", wait_for_close=args.wait_for_close)
         return
     if args.command == "import-liked":
-        browser("import-liked", title=args.title, wait_for_close=args.wait_in_browser)
+        browser("import-liked", title=args.title)
         return
     if args.command == "library":
         browser("library")
