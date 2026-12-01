@@ -249,3 +249,37 @@ $("connect").addEventListener("click", async () => {
 $("refresh").addEventListener("click", loadQueue);
 render();
 loadQueue();
+
+$("import-open").addEventListener("click", () => {
+  $("import-form").hidden = !$("import-form").hidden;
+  if (!$("import-form").hidden) $("import-title").focus();
+});
+$("import-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  $("import-start").disabled = true;
+  try {
+    const response = await fetch("/api/import-liked", {
+      method: "POST",
+      headers: { ...writeHeaders, "Content-Type": "application/json" },
+      body: JSON.stringify({ title: $("import-title").value.trim() }),
+    });
+    if (response.status === 409) throw new Error("Close the other Figden browser window and try again.");
+    if (!response.ok) throw new Error("Couldn’t start the import.");
+    $("import-status").textContent = "In the Figden browser, find the red-heart song and click Download. Choose WAV or MP3.";
+    for (;;) {
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      const update = await fetch("/api/import-status");
+      if (!update.ok) throw new Error("Couldn’t check the import. Refresh the queue after downloading.");
+      const { state } = await update.json();
+      if (state === "waiting") continue;
+      if (state !== "done") throw new Error("Import didn’t finish. See .figden/import-liked.log or try again.");
+      await loadQueue();
+      $("import-status").textContent = "Import complete. Look for Imported · Needs review in the queue.";
+      break;
+    }
+  } catch (error) {
+    $("import-status").textContent = error.message;
+  } finally {
+    $("import-start").disabled = false;
+  }
+});
