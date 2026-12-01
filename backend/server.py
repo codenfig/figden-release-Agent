@@ -87,7 +87,7 @@ class Dashboard(BaseHTTPRequestHandler):
             except (ValueError, TypeError, KeyError, AttributeError):
                 self.send_error(400)
                 return
-            args = ["import-liked", "--wait-in-browser", "--", title]
+            args = ["import-liked", "--", title]
         with CONNECT_LOCK:
             if connect_process is not None and connect_process.poll() is None:
                 self.send_error(409)
@@ -168,7 +168,13 @@ class Dashboard(BaseHTTPRequestHandler):
                 state = "idle" if browser_action != "import-liked" else (
                     "waiting" if exit_code is None else "failed" if exit_code else "done"
                 )
-            self.send(json.dumps({"state": state}).encode(), "application/json; charset=utf-8")
+                result = {"state": state}
+                if state in {"done", "failed"}:
+                    log = (HOME / "import-liked.log").read_text(encoding="utf-8")
+                    match = re.search(r'^\{\s*"imported":.*?^\}', log, re.M | re.S)
+                    if match:
+                        result.update(json.loads(match[0]))
+            self.send(json.dumps(result).encode(), "application/json; charset=utf-8")
         elif self.path == "/api/releases":
             self.send(json.dumps(queue()).encode(), "application/json; charset=utf-8")
         elif self.path in FILES:
