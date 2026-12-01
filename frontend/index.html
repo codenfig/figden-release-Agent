@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Releases · Figden</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="brand">
+    <strong>Figden</strong>
+    <span>Release Agent</span>
+  </aside>
+  <main>
+    <header>
+      <h1>Releases</h1>
+      <button id="refresh" type="button">Refresh queue</button>
+    </header>
+    <div class="workspace">
+      <section class="panel">
+        <h2>Release queue</h2>
+        <p id="status" role="status">Loading releases…</p>
+        <div id="queue"></div>
+      </section>
+      <section class="panel">
+        <h2>Release details</h2>
+        <p id="selection">Select a release from the queue.</p>
+        <dl id="details" hidden>
+          <dt>Status</dt><dd id="release-state"></dd>
+          <dt>Release date</dt><dd id="release-date"></dd>
+          <dt>Ditto reference</dt><dd id="release-ref"></dd>
+        </dl>
+        <a class="button" href="https://dashboard.dittomusic.com/music" target="_blank" rel="noopener">Open Ditto</a>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
