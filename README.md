@@ -109,3 +109,9 @@ Run `python agent.py release YOUR_SOURCE_ID --profile .figden/ditto-profile.json
 Review the completed draft before submission. Keep agreements, rights declarations, payments and irreversible actions out of the profile. Include the optional `submit` locator only if that button submits a reviewed release without accepting an agreement or triggering a charge. At the terminal prompt, type `SUBMIT` for that one click, or submit manually and type `VERIFY` when viewing the resulting release details. Verification requires the exact release title as a heading, a recognized status and a matching release reference.
 
 If any step fails or is interrupted, check the existing draft in Ditto. The same command resumes in reconciliation mode without replaying clicks or creating a second draft. After confirming the store page itself, record `live` with the receipt command. Account-specific labels and submission have to be validated on your own dashboard before relying on the profile.
+
+## Local dashboard
+
+`backend/` contains the release CLI, SQLite queue, artwork generator, Ditto browser workflow and local HTTP server. `frontend/` contains the dashboard HTML, CSS and JavaScript. The root `agent.py` and `cover.py` commands remain available.
+
+From the repository root, run `python -m backend.server` and open http://127.0.0.1:8765. Run the CLI from the same directory so both use the same local queue. The dashboard reads queued releases and shows their status, scheduled date and Ditto reference. Use the CLI to import, validate, generate covers or submit. The server listens only on loopback and does not expose your API key or local asset paths.
