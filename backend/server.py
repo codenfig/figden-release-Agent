@@ -6,8 +6,11 @@ import sys
 from threading import Lock
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+import re
 
 from .agent import HOME, db
+from .cover import ditto_jpeg
 
 ROOT = Path(__file__).resolve().parents[1]
 CONNECT_LOCK = Lock()
@@ -35,13 +38,13 @@ def queue():
 
 
 class Dashboard(BaseHTTPRequestHandler):
-    def send(self, data, content_type):
-        self.send_response(200)
+    def send(self, data, content_type, status=200):
+        self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'self'; media-src 'self' blob:; frame-ancestors 'none'")
         self.end_headers()
         self.wfile.write(data)
 
@@ -52,8 +55,11 @@ class Dashboard(BaseHTTPRequestHandler):
         host = self.headers.get("Host")
         if (host not in {f"127.0.0.1:{port}", f"localhost:{port}"}
                 or self.headers.get("Origin") != f"http://{host}"
-                or self.headers.get("X-Figden-Action") != "connect"):
+                or self.headers.get("X-Figden-Action") != "dashboard"):
             self.send_error(403)
+            return
+        if urlsplit(self.path).path == "/api/cover":
+            self.make_cover()
             return
         if self.path != "/api/connect":
             self.send_error(404)
@@ -74,12 +80,64 @@ class Dashboard(BaseHTTPRequestHandler):
                 return
         self.send(b'{"status":"starting"}', "application/json; charset=utf-8")
 
+    def make_cover(self):
+        url = urlsplit(self.path)
+        draft_id = parse_qs(url.query).get("id", [""])[0]
+        if not re.fullmatch(r"[a-f0-9-]{36}", draft_id):
+            self.send_error(400)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 15_000_000:
+                self.send_error(413)
+                return
+            body = self.rfile.read(length)
+            folder = HOME / "dashboard-covers"
+            folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+            if self.headers.get_content_type() == "application/json":
+                data = json.loads(body)
+                from tempfile import TemporaryDirectory
+
+                with TemporaryDirectory(dir=folder) as directory:
+                    output = Path(directory) / "cover.jpg"
+                    result = subprocess.run(
+                        [sys.executable, str(ROOT / "agent.py"), "cover",
+                         f"--mood={data['mood']}", "--output", str(output), "--", str(data["title"])],
+                        capture_output=True, text=True, timeout=210,
+                    )
+                    if result.returncode:
+                        self.send(result.stderr.encode(), "text/plain; charset=utf-8", 422)
+                        return
+                    jpeg = output.read_bytes()
+            else:
+                jpeg = ditto_jpeg(body)
+            output = folder / f"{draft_id}.jpg"
+            from tempfile import NamedTemporaryFile
+
+            with NamedTemporaryFile(dir=folder, delete=False) as temporary:
+                temporary.write(jpeg)
+            temporary_path = Path(temporary.name)
+            try:
+                temporary_path.replace(output)
+            finally:
+                temporary_path.unlink(missing_ok=True)
+            self.send(b'{"saved":true}', "application/json; charset=utf-8")
+        except (ValueError, OSError, KeyError, TypeError, subprocess.TimeoutExpired):
+            self.send(b"Use square artwork, or check your image API settings.", "text/plain; charset=utf-8", 422)
+
     def do_GET(self):
         port = self.server.server_port
         if self.headers.get("Host") not in {f"127.0.0.1:{port}", f"localhost:{port}"}:
             self.send_error(403)
             return
-        if self.path == "/api/releases":
+        cover = re.fullmatch(r"/api/cover/([a-f0-9-]{36})", urlsplit(self.path).path)
+        if cover:
+            path = HOME / "dashboard-covers" / f"{cover[1]}.jpg"
+            if path.is_file():
+                self.send(path.read_bytes(), "image/jpeg")
+            else:
+                self.send_error(404)
+        elif self.path == "/api/releases":
             self.send(json.dumps(queue()).encode(), "application/json; charset=utf-8")
         elif self.path in FILES:
             filename, content_type = FILES[self.path]
