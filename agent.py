@@ -11,6 +11,8 @@ from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import cover
+
 HOME = Path(".figden").resolve()
 MUSIC = "https://dashboard.dittomusic.com/music"
 SOURCE = "https://aimusic.so/library"
@@ -244,6 +246,8 @@ def browser(action, conn=None, source_id=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    artwork = commands.add_parser("cover", help="Generate artwork for a Figden single")
+    cover.add_arguments(artwork)
     for name in ("catalog", "scan"):
         commands.add_parser(name).add_argument("json_file")
     for name in ("library", "list"):
@@ -254,6 +258,9 @@ def main():
     outcome.add_argument("status", choices=RECEIPT_STATES)
     outcome.add_argument("ditto_ref")
     args = parser.parse_args()
+    if args.command == "cover":
+        cover.generate(args, artwork)
+        return
     if args.command == "library":
         browser("library")
         return
