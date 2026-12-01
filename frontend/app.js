@@ -27,6 +27,8 @@ function render() {
     button.setAttribute("aria-current", button.dataset.view === view ? "page" : "false");
   });
 
+  document.body.classList.toggle("review-mode", view === "releases" && step === "review" && Boolean(selected));
+  if (view === "releases" && step === "review" && selected) $("page-title").textContent = "Review release";
   $("queue").replaceChildren();
   for (const release of [...drafts, ...releases]) {
     const button = document.createElement("button");
@@ -36,14 +38,19 @@ function render() {
     button.setAttribute("aria-pressed", String(release === selected));
     state.className = "state";
     state.textContent = [labels[release.state] || release.state, release.release_date].filter(Boolean).join(" · ");
-    button.append(release.title || "New single", state);
+    const title = document.createElement("span");
+    title.textContent = release.title || "New single";
+    button.append(title, state);
     button.addEventListener("click", () => select(release));
     $("queue").append(button);
   }
   $("editor").hidden = !selected;
   $("empty").hidden = Boolean(selected);
   const draft = selected?.state === "draft";
-  $("art-controls").hidden = !draft;
+  $("art-controls").hidden = !draft || (view === "releases" && step === "review");
+  $("pick").hidden = !draft;
+  $("art-empty").hidden = draft;
+  $("replace-art").hidden = !selected?.cover;
   if (!selected) return;
 
   for (const button of document.querySelectorAll("[data-step]")) {
@@ -52,9 +59,10 @@ function render() {
     button.setAttribute("aria-current", name === step ? "step" : "false");
     $(name).hidden = name !== step;
   }
-  $("next").hidden = step === "ditto";
+  $("next").hidden = step === "ditto" || step === "review";
+  $("back").hidden = step !== "review";
+  $("review-ditto").hidden = step !== "review";
   $("next").textContent = step === "review" ? "Continue to Ditto" : "Review release";
-  $("review-title").textContent = selected.title || "New single";
   $("receipt").textContent = draft
     ? "This local draft needs to be imported and validated with the release CLI before submission."
     : [labels[selected.state], selected.ref].filter(Boolean).join(" · ");
@@ -63,17 +71,28 @@ function render() {
     ["Kiswahili lyrics", selected.language?.trim() ? "Notes added" : "To review"],
     ["Distribution rights", selected.rights?.trim() ? "Notes added" : "To review"],
     ["Duplicate check", "Run queue validation"],
-  ] : [
-    ["Local validation", "Passed at queue entry"],
-    ["Release date", selected.release_date || "Pending"],
-    ["Ditto status", labels[selected.state] || selected.state],
+  ] : ["Audio", "Kiswahili lyrics", "Distribution rights", "Duplicate check"].map(name => [name, "Passed at queue entry"]);
+  const shapes = [
+    '<path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4"/>',
+    '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 8h8m-8 4h8m-8 4h8"/>',
+    '<path d="M12 2c3 3 7 3 10 3 0 9-3 14-10 17C5 19 2 14 2 5c3 0 7 0 10-3zM8 12l3 3 5-6"/>',
+    '<circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/>',
   ];
-  $("checklist").replaceChildren(...checks.map(([name, value]) => {
+  $("checklist").replaceChildren(...checks.map(([name, value], index) => {
     const row = document.createElement("li");
     const badge = document.createElement("span");
     badge.className = "state";
     badge.textContent = value;
-    row.append(name, badge);
+    if (!draft) {
+      badge.classList.add("passed");
+      badge.title = value;
+      badge.setAttribute("aria-label", value);
+      badge.textContent = "✓";
+    }
+    const icon = document.createElement("span");
+    icon.className = "check-icon";
+    icon.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${shapes[index]}</svg>`;
+    row.append(icon, name, badge);
     return row;
   }));
 
@@ -184,6 +203,22 @@ $("audio").addEventListener("change", event => {
   else $("player").removeAttribute("src");
   $("player").hidden = !audioUrl;
 });
+$("back").addEventListener("click", () => {
+  if (selected?.state === "draft") step = "files";
+  else {
+    selected = null;
+    step = "details";
+    $("art").hidden = true;
+    $("art-placeholder").hidden = false;
+    $("download").hidden = true;
+  }
+  render();
+});
+$("review-ditto").addEventListener("click", () => {
+  step = "ditto";
+  render();
+});
+$("replace-art").addEventListener("click", () => $("art-file").click());
 $("pick").addEventListener("click", () => $("art-file").click());
 $("art-file").addEventListener("change", event => {
   if (event.target.files[0]) artwork(event.target.files[0]);
