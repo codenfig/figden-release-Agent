@@ -11,11 +11,12 @@ from .agent import HOME, digest, media, write
 AIMUSIC_HOSTS = {"aimusic.so", "www.aimusic.so"}
 
 
-def import_song(page, title):
+def import_song(page, title, wait_in_browser=False):
     if not title.strip():
         raise ValueError("Enter the exact title of the selected AIMusic.so track")
     print("Open Liked Songs in this tab. Sign in first if prompted.")
-    input(f"Find {title!r}, check the red heart, then press Enter here before clicking Download. ")
+    if not wait_in_browser:
+        input(f"Find {title!r}, check the red heart, then press Enter here before clicking Download. ")
     url = urlsplit(page.url)
     if url.scheme != "https" or url.hostname not in AIMUSIC_HOSTS:
         raise ValueError("Return to the AIMusic.so library tab first")
