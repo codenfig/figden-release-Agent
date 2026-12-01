@@ -200,9 +200,10 @@ def receipt(conn, source_id, status, ref):
     write({"source_id": source_id, "state": status, "ref": ref})
 
 
-def browser(action, conn=None, source_id=None, profile_path=None, wait_for_close=False):
+def browser(action, conn=None, source_id=None, profile_path=None, wait_for_close=False, title=None):
     from playwright.sync_api import Error as BrowserError, sync_playwright
 
+    from .aimusic import import_song
     from .ditto import run_workflow, validate_profile
 
     profile = read(profile_path) if profile_path else None
@@ -241,7 +242,7 @@ def browser(action, conn=None, source_id=None, profile_path=None, wait_for_close
     HOME.mkdir(mode=0o700, exist_ok=True)
     with sync_playwright() as pw:
         try:
-            context = pw.chromium.launch_persistent_context(str(HOME / "browser"), headless=False)
+            context = pw.chromium.launch_persistent_context(str(HOME / "browser"), headless=False, accept_downloads=True)
         except BrowserError:
             fail("Could not open the saved browser. Close any Figden browser window and check that Playwright Chromium is installed.")
         try:
@@ -255,7 +256,10 @@ def browser(action, conn=None, source_id=None, profile_path=None, wait_for_close
                 else:
                     input("Press Enter after you can see your accounts in both tabs. ")
                 return
-            page.goto(SOURCE if action == "library" else MUSIC, wait_until="domcontentloaded")
+            page.goto(SOURCE if action in {"library", "import-liked"} else MUSIC, wait_until="domcontentloaded")
+            if action == "import-liked":
+                import_song(page, title)
+                return
             if profile is not None:
                 if not resume:
                     input("Sign in and open the configured Ditto starting screen, then press Enter. ")
@@ -268,7 +272,8 @@ def browser(action, conn=None, source_id=None, profile_path=None, wait_for_close
                       "Review AI disclosure, credits, store eligibility, terms and charges before submitting.")
             input("Press Enter to close the browser when finished. ")
         except BrowserError as error:
-            fail(f"Browser step failed. Check the current Ditto draft before retrying. {error}")
+            hint = "Check the existing Ditto draft before retrying." if action == "release" else "Check the browser tab and try again."
+            fail(f"Browser step failed. {hint} {error}")
         finally:
             context.close()
 
@@ -282,6 +287,8 @@ def main():
         commands.add_parser(name).add_argument("json_file")
     connect = commands.add_parser("connect", help="Sign in to AIMusic.so and Ditto in the saved browser")
     connect.add_argument("--wait-for-close", action="store_true", help="Keep the connection browser open until closed")
+    liked = commands.add_parser("import-liked", help="Download a selected AIMusic.so Liked Song")
+    liked.add_argument("title")
     for name in ("library", "list"):
         commands.add_parser(name)
     release = commands.add_parser("release")
@@ -297,6 +304,9 @@ def main():
         return
     if args.command == "connect":
         browser("connect", wait_for_close=args.wait_for_close)
+        return
+    if args.command == "import-liked":
+        browser("import-liked", title=args.title)
         return
     if args.command == "library":
         browser("library")
