@@ -123,3 +123,15 @@ Choose **Connect accounts** in the dashboard, or run `python agent.py connect`. 
 The profile stays in `.figden/browser` and is reused by `library` and `release` when run from the same directory. Close the connection browser before launching either command. If a provider expires your session, connect again. Browser launch errors from the dashboard are written to `.figden/connect.log`. Sign-in opens the accounts and saves session data locally. Track downloads and catalog import still use the workflow above.
 
 The dashboard includes local drafts, Details / Files / Review / Ditto steps, audio preview, and a cover workspace. Draft text is saved in your dashboard browser. You can select existing square artwork for offline conversion or create a cover using the server's `OPENAI_API_KEY`. The JPEG stays under `.figden/dashboard-covers/` and can also be downloaded. Audio selection is a temporary preview. Draft notes are not validation results. Use the CLI to add a validated entry to the release queue and run the Ditto submission workflow.
+
+### Import an AIMusic.so Liked Song directly
+
+After connecting your accounts, run:
+
+```sh
+python agent.py import-liked "Exact song title"
+```
+
+In the agent browser, find the red-heart track in **Liked Songs**. Press Enter in Terminal to arm the download, then click the track's **Download** control in the same tab. Choose WAV or MP3 if asked. The agent receives and validates the download, puts it under `.figden/imports/`, and prints the audio path and a local source ID. Click **Refresh** in the dashboard to see the import.
+
+Use the printed audio path and source ID in the track manifest to validate and queue the release. Imports remain pending until you verify Kiswahili, rights, and duplicates. Browser import does not submit releases or download songs in bulk.
