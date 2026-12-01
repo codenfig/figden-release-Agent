@@ -132,8 +132,8 @@ After connecting your accounts, run:
 python agent.py import-liked "Exact song title"
 ```
 
-In the agent browser, find the red-heart track in **Liked Songs**. Press Enter in Terminal to arm the download, then click the track's **Download** control in the same tab. Choose WAV or MP3 if asked. The agent receives and validates the download, puts it under `.figden/imports/`, and prints the audio path and a local source ID. Click **Refresh** in the dashboard to see the import.
+The agent opens **Liked Songs** in your saved AIMusic.so session, matches the title case-insensitively, and uses each matching version's download controls. It follows recognizable pagination controls, skips byte-identical audio already imported, and reports imported, duplicate and failed counts. Different recordings with the same title can be imported for review. If the site's controls change or a match cannot be identified unambiguously, check `.figden/import-liked.log`.
 
-Use the printed audio path and source ID in the track manifest to validate and queue the release. Imports remain pending until you verify Kiswahili, rights, and duplicates. Browser import does not submit releases or download songs in bulk.
+In the dashboard, choose **Import song**, enter the title, and click **Find and import matches**. The dashboard refreshes automatically when the run finishes. Use **Settings → Connect accounts** first if your session expired.
 
-You can also click **Import song** in the dashboard, enter the title, and click **Open Liked Songs**. Use the opened AIMusic.so tab to select and download the track. The dashboard refreshes the queue after a successful import. Sign in first using **Settings → Connect accounts** if your session expired.
+Audio is saved under `.figden/imports/`. Use the printed audio path and source ID in the track manifest. Imports remain pending until you verify Kiswahili, rights, and duplicates against Ditto.
