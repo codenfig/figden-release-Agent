@@ -115,3 +115,9 @@ If any step fails or is interrupted, check the existing draft in Ditto. The same
 `backend/` contains the release CLI, SQLite queue, artwork generator, Ditto browser workflow and local HTTP server. `frontend/` contains the dashboard HTML, CSS and JavaScript. The root `agent.py` and `cover.py` commands remain available.
 
 From the repository root, run `python -m backend.server` and open http://127.0.0.1:8765. Run the CLI from the same directory so both use the same local queue. The dashboard reads queued releases and shows their status, scheduled date and Ditto reference. Use the CLI to import, validate, generate covers or submit. The server listens only on loopback and does not expose your API key or local asset paths.
+
+### Connect your accounts
+
+Choose **Connect accounts** in the dashboard, or run `python agent.py connect`. It opens [AIMusic.so](https://aimusic.so/app) and [Ditto Music](https://dashboard.dittomusic.com/music) in a dedicated Chromium profile. Sign in on each site and complete any verification directly in the browser. Close the dashboard-launched browser when done. If you launched it from Terminal, press Enter there to save and close.
+
+The profile stays in `.figden/browser` and is reused by `library` and `release` when run from the same directory. Close the connection browser before launching either command. If a provider expires your session, connect again. Browser launch errors from the dashboard are written to `.figden/connect.log`. Sign-in opens the accounts and saves session data locally. Track downloads and catalog import still use the workflow above.
