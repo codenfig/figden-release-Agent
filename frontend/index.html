@@ -12,9 +12,9 @@
     <strong>Figden</strong>
     <span>Release Agent</span>
     <nav aria-label="Dashboard">
-      <button type="button" data-view="releases">♫ <span>Releases</span></button>
-      <button type="button" data-view="cover">▧ <span>Cover art</span></button>
-      <button type="button" data-view="settings">⚙ <span>Settings</span></button>
+      <button type="button" data-view="releases"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13M9 9l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/></svg> <span>Releases</span></button>
+      <button type="button" data-view="cover"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="17" cy="9" r="1.4"/><path d="m2 19 7-7 4 4 2-2 7 6"/></svg> <span>Cover art</span></button>
+      <button type="button" data-view="settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 3-.8 3-3 .5-2 3 2 2v2l-2 2 2 3 3 .5.8 3h5l.8-3 3-.5 2-3-2-2v-2l2-2-2-3-3-.5-.8-3z"/><circle cx="11.5" cy="12" r="3"/></svg> <span>Settings</span></button>
     </nav>
   </aside>
   <main>
@@ -38,10 +38,10 @@
         <div id="empty" class="section"><p>Create a draft or select a release from your queue.</p></div>
         <div id="editor" hidden>
           <nav id="steps" aria-label="Release steps">
-            <button type="button" data-step="details">Details</button>
-            <button type="button" data-step="files">Files</button>
-            <button type="button" data-step="review">Review</button>
-            <button type="button" data-step="ditto">Ditto</button>
+            <button type="button" data-step="details"><span class="step-number">1</span>Details</button>
+            <button type="button" data-step="files"><span class="step-number">2</span>Files</button>
+            <button type="button" data-step="review"><span class="step-number">3</span>Review</button>
+            <button type="button" data-step="ditto"><span class="step-number">4</span>Ditto</button>
           </nav>
           <section class="section" id="details">
             <div class="fields">
@@ -57,7 +57,7 @@
             <label>Distribution rights notes <textarea id="rights" rows="3"></textarea></label>
           </section>
           <section class="section" id="review" hidden>
-            <h2 id="review-title"></h2>
+            
             <ul id="checklist"></ul>
           </section>
           <section class="section" id="ditto" hidden>
@@ -65,24 +65,25 @@
             <p id="receipt"></p>
             <a class="button" href="https://dashboard.dittomusic.com/music" target="_blank" rel="noopener">Open Ditto</a>
           </section>
-          <div class="section footer"><button type="button" id="next">Review release</button></div>
+          <div class="section footer"><button type="button" id="back" class="outline"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m10 5-7 7 7 7M3 12h18"/></svg> Back</button><button type="button" id="next">Review release</button><button type="button" id="review-ditto" hidden>Open Ditto <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7m0-7-10 10m7 0v7H4V6h7"/></svg></button></div>
         </div>
       </section>
       <section class="panel section" id="art-panel">
         <h2>Cover preview</h2>
         <div class="cover-frame">
           <img id="art" alt="Selected release cover" hidden>
-          <p id="art-placeholder">Select or create cover artwork.</p>
+          <div id="art-placeholder"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="17" cy="9" r="1.4"/><path d="m2 19 7-7 4 4 2-2 7 6"/></svg><button id="pick" class="outline" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="17" height="15" rx="2"/><path d="m2 18 6-6 4 4 2-2m5 2v7m-3.5-3.5h7"/><circle cx="14" cy="8" r="1"/></svg> Select artwork</button><p id="art-empty">Select a draft to add artwork.</p></div>
         </div>
         <div id="art-controls" hidden>
           <label>Artwork mood <input id="mood" placeholder="Warm light, cinematic adventure"></label>
           <div class="cover-actions">
-            <button id="pick" class="outline" type="button">Select artwork</button>
-            <button id="generate" type="button">Create cover</button>
+            
+            <button id="replace-art" class="outline" type="button" hidden>Replace artwork</button><button id="generate" type="button">Create cover</button>
           </div>
-          <input id="art-file" type="file" accept="image/*" hidden>
+          
           <a id="download" class="download" download="figden-cover.jpg" hidden>Download JPEG</a>
         </div>
+        <input id="art-file" type="file" accept="image/*" hidden>
         <p id="art-status" role="status"></p>
       </section>
     </div>
