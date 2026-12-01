@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const fields = ["title", "date", "source", "language", "rights", "mood"];
 const storeKey = "figden-drafts-v1";
 const labels = {
-  draft: "Draft", ready: "Ready for review", sending: "Check Ditto",
+  draft: "Draft", imported: "Imported · Needs review", ready: "Ready for review", sending: "Check Ditto",
   submitted: "Submitted", sent_to_stores: "Sent to stores", live: "Live", rejected: "Rejected",
 };
 const writeHeaders = { "X-Figden-Action": "dashboard" };
@@ -47,6 +47,7 @@ function render() {
   $("editor").hidden = !selected;
   $("empty").hidden = Boolean(selected);
   const draft = selected?.state === "draft";
+  const imported = selected?.state === "imported";
   $("art-controls").hidden = !draft || (view === "releases" && step === "review");
   $("pick").hidden = !draft;
   $("art-empty").hidden = draft;
@@ -65,11 +66,18 @@ function render() {
   $("next").textContent = step === "review" ? "Continue to Ditto" : "Review release";
   $("receipt").textContent = draft
     ? "This local draft needs to be imported and validated with the release CLI before submission."
-    : [labels[selected.state], selected.ref].filter(Boolean).join(" · ");
+    : imported
+      ? "Prepare the track manifest and run queue validation before submitting."
+      : [labels[selected.state], selected.ref].filter(Boolean).join(" · ");
   const checks = draft ? [
     ["Audio", audioUrl ? "Preview selected" : "To select"],
     ["Kiswahili lyrics", selected.language?.trim() ? "Notes added" : "To review"],
     ["Distribution rights", selected.rights?.trim() ? "Notes added" : "To review"],
+    ["Duplicate check", "Run queue validation"],
+  ] : imported ? [
+    ["Audio", "Downloaded from AIMusic.so"],
+    ["Kiswahili lyrics", "To review"],
+    ["Distribution rights", "To review"],
     ["Duplicate check", "Run queue validation"],
   ] : ["Audio", "Kiswahili lyrics", "Distribution rights", "Duplicate check"].map(name => [name, "Passed at queue entry"]);
   const shapes = [
@@ -83,7 +91,7 @@ function render() {
     const badge = document.createElement("span");
     badge.className = "state";
     badge.textContent = value;
-    if (!draft) {
+    if (!draft && !imported) {
       badge.classList.add("passed");
       badge.title = value;
       badge.setAttribute("aria-label", value);
