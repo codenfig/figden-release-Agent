@@ -15,6 +15,7 @@ from .cover import ditto_jpeg
 ROOT = Path(__file__).resolve().parents[1]
 CONNECT_LOCK = Lock()
 connect_process = None
+browser_action = None
 FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
 FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -58,7 +59,7 @@ class Dashboard(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_POST(self):
-        global connect_process
+        global connect_process, browser_action
 
         port = self.server.server_port
         host = self.headers.get("Host")
@@ -70,20 +71,35 @@ class Dashboard(BaseHTTPRequestHandler):
         if urlsplit(self.path).path == "/api/cover":
             self.make_cover()
             return
-        if self.path != "/api/connect":
+        if self.path not in {"/api/connect", "/api/import-liked"}:
             self.send_error(404)
             return
+        action = self.path.rsplit("/", 1)[-1]
+        args = ["connect", "--wait-for-close"]
+        if action == "import-liked":
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 4096:
+                    raise ValueError()
+                title = json.loads(self.rfile.read(size))["title"].strip()
+                if not 0 < len(title) <= 180 or any(ord(c) < 32 for c in title):
+                    raise ValueError()
+            except (ValueError, TypeError, KeyError, AttributeError):
+                self.send_error(400)
+                return
+            args = ["import-liked", "--wait-in-browser", "--", title]
         with CONNECT_LOCK:
             if connect_process is not None and connect_process.poll() is None:
                 self.send_error(409)
                 return
             HOME.mkdir(mode=0o700, exist_ok=True)
             try:
-                with (HOME / "connect.log").open("w", encoding="utf-8") as log:
+                with (HOME / f"{action}.log").open("w", encoding="utf-8") as log:
                     connect_process = subprocess.Popen(
-                        [sys.executable, str(ROOT / "agent.py"), "connect", "--wait-for-close"],
+                        [sys.executable, str(ROOT / "agent.py"), *args],
                         stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                     )
+                browser_action = action
             except OSError:
                 self.send_error(500)
                 return
@@ -146,6 +162,13 @@ class Dashboard(BaseHTTPRequestHandler):
                 self.send(path.read_bytes(), "image/jpeg")
             else:
                 self.send_error(404)
+        elif self.path == "/api/import-status":
+            with CONNECT_LOCK:
+                exit_code = connect_process.poll() if browser_action == "import-liked" else None
+                state = "idle" if browser_action != "import-liked" else (
+                    "waiting" if exit_code is None else "failed" if exit_code else "done"
+                )
+            self.send(json.dumps({"state": state}).encode(), "application/json; charset=utf-8")
         elif self.path == "/api/releases":
             self.send(json.dumps(queue()).encode(), "application/json; charset=utf-8")
         elif self.path in FILES:
