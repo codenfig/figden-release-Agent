@@ -20,8 +20,13 @@
   <main>
     <header>
       <h1 id="page-title">Releases</h1>
-      <button id="new" type="button">＋ New release</button>
+      <div class="actions"><button id="import-open" class="outline" type="button">Import song</button><button id="new" type="button">＋ New release</button></div>
     </header>
+    <form id="import-form" class="panel" hidden>
+      <label>AIMusic.so song title <input id="import-title" required maxlength="180"></label>
+      <button id="import-start" type="submit">Open Liked Songs</button>
+      <p id="import-status" role="status"></p>
+    </form>
     <section id="settings" class="panel" hidden>
       <h2>Account access</h2>
       <p>Sign in to AIMusic.so and Ditto using your saved browser.</p>
