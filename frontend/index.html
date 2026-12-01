@@ -11,31 +11,79 @@
   <aside class="brand">
     <strong>Figden</strong>
     <span>Release Agent</span>
+    <nav aria-label="Dashboard">
+      <button type="button" data-view="releases">♫ <span>Releases</span></button>
+      <button type="button" data-view="cover">▧ <span>Cover art</span></button>
+      <button type="button" data-view="settings">⚙ <span>Settings</span></button>
+    </nav>
   </aside>
   <main>
     <header>
-      <h1>Releases</h1>
-      <div class="actions">
-        <button id="connect" type="button">Connect accounts</button>
-        <button id="refresh" type="button">Refresh queue</button>
-      </div>
+      <h1 id="page-title">Releases</h1>
+      <button id="new" type="button">＋ New release</button>
     </header>
-    <p id="connection-status" role="status"></p>
-    <div class="workspace">
-      <section class="panel">
-        <h2>Release queue</h2>
-        <p id="status" role="status">Loading releases…</p>
-        <div id="queue"></div>
+    <section id="settings" class="panel" hidden>
+      <h2>Account access</h2>
+      <p>Sign in to AIMusic.so and Ditto using your saved browser.</p>
+      <button id="connect" type="button">Connect accounts</button>
+      <p id="connection-status" role="status"></p>
+    </section>
+    <div id="workspace" class="workspace">
+      <section id="release-panel" class="panel">
+        <div class="section queue-section">
+          <div class="heading"><h2>Release queue</h2><button id="refresh" class="quiet" type="button">Refresh</button></div>
+          <p id="status" role="status"></p>
+          <div id="queue"></div>
+        </div>
+        <div id="empty" class="section"><p>Create a draft or select a release from your queue.</p></div>
+        <div id="editor" hidden>
+          <nav id="steps" aria-label="Release steps">
+            <button type="button" data-step="details">Details</button>
+            <button type="button" data-step="files">Files</button>
+            <button type="button" data-step="review">Review</button>
+            <button type="button" data-step="ditto">Ditto</button>
+          </nav>
+          <section class="section" id="details">
+            <div class="fields">
+              <label>Song title <input id="title" maxlength="180"></label>
+              <label>Release date <input id="date" type="date"></label>
+            </div>
+            <label>Source link <input id="source" type="url" placeholder="https://aimusic.so/…"></label>
+          </section>
+          <section class="section" id="files" hidden>
+            <label>Audio preview <input id="audio" type="file" accept=".mp3,.wav"></label>
+            <audio id="player" controls hidden></audio>
+            <label>Kiswahili lyrics or language evidence <textarea id="language" rows="3"></textarea></label>
+            <label>Distribution rights notes <textarea id="rights" rows="3"></textarea></label>
+          </section>
+          <section class="section" id="review" hidden>
+            <h2 id="review-title"></h2>
+            <ul id="checklist"></ul>
+          </section>
+          <section class="section" id="ditto" hidden>
+            <h2>Ditto Music</h2>
+            <p id="receipt"></p>
+            <a class="button" href="https://dashboard.dittomusic.com/music" target="_blank" rel="noopener">Open Ditto</a>
+          </section>
+          <div class="section footer"><button type="button" id="next">Review release</button></div>
+        </div>
       </section>
-      <section class="panel">
-        <h2>Release details</h2>
-        <p id="selection">Select a release from the queue.</p>
-        <dl id="details" hidden>
-          <dt>Status</dt><dd id="release-state"></dd>
-          <dt>Release date</dt><dd id="release-date"></dd>
-          <dt>Ditto reference</dt><dd id="release-ref"></dd>
-        </dl>
-        <a class="button" href="https://dashboard.dittomusic.com/music" target="_blank" rel="noopener">Open Ditto</a>
+      <section class="panel section" id="art-panel">
+        <h2>Cover preview</h2>
+        <div class="cover-frame">
+          <img id="art" alt="Selected release cover" hidden>
+          <p id="art-placeholder">Select or create cover artwork.</p>
+        </div>
+        <div id="art-controls" hidden>
+          <label>Artwork mood <input id="mood" placeholder="Warm light, cinematic adventure"></label>
+          <div class="cover-actions">
+            <button id="pick" class="outline" type="button">Select artwork</button>
+            <button id="generate" type="button">Create cover</button>
+          </div>
+          <input id="art-file" type="file" accept="image/*" hidden>
+          <a id="download" class="download" download="figden-cover.jpg" hidden>Download JPEG</a>
+        </div>
+        <p id="art-status" role="status"></p>
       </section>
     </div>
   </main>
