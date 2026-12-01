@@ -73,3 +73,11 @@ python agent.py cover "Leave No One Behind" --mood "Warm animated adventure, fri
 ```
 
 The generator asks for original artwork with the exact title and Figden, free of visible watermarks and platform branding. Inspect both text and imagery before using the file. If a visible mark or text error appears, generate another version with a new output name. The command keeps the original API image next to the JPEG. Use the 3000 × 3000 RGB JPEG as the track manifest's `cover` file. For the existing “Leave No One Behind” release, this example generates artwork locally and does not change the existing release.
+
+If generation returns HTTP 429, check the reported error. A quota or billing limit requires checking the [API billing overview](https://platform.openai.com/settings/organization/billing/overview), while temporary throttling calls for waiting before retrying. To format existing square artwork without an API key or a paid request, use:
+
+```sh
+python agent.py cover "Your Song Title" --input "/path/to/square-artwork.png" --output .figden/your-song.jpg
+```
+
+Conversion preserves the image composition. Check that the source already has the correct title and artist before using the JPEG.
